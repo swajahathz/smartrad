@@ -1,0 +1,400 @@
+/* ── Design 5 — Soft ribbon + colored chips + underline tabs (one frame) ── */
+
+.sid5-page {
+  padding-bottom: 1.5rem;
+}
+
+.sid5-frame {
+  background: #fff;
+  border: 1px solid rgba(0, 110, 172, 0.18);
+  border-radius: var(--sz-radius);
+  box-shadow: 0 10px 28px rgba(0, 110, 172, 0.08);
+  overflow: hidden;
+}
+
+/* Soft theme ribbon — colorful but not dark */
+.sid5-ribbon {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(230px, 0.8fr);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(51, 160, 214, 0.35), transparent 40%),
+    linear-gradient(125deg, #d4ebf8 0%, #b8dff3 42%, #9fd0ea 100%);
+  border-bottom: 1px solid rgba(0, 110, 172, 0.18);
+}
+
+.sid5-ribbon-main {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.2rem 1.25rem;
+  min-width: 0;
+}
+
+.sid5-back {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(0, 110, 172, 0.2);
+  color: #006eac;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.sid5-back:hover { background: #fff; }
+
+.sid5-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  padding: 2.5px;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, #006eac, #33a0d6);
+  box-shadow: 0 6px 14px rgba(0, 110, 172, 0.25);
+}
+
+.sid5-avatar.on { background: linear-gradient(145deg, #059669, #34d399); }
+.sid5-avatar.off { background: linear-gradient(145deg, #dc2626, #fb7185); }
+
+.sid5-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 15px;
+  object-fit: cover;
+  border: 2px solid #fff;
+  display: block;
+}
+
+.sid5-who { flex: 1; min-width: 0; }
+
+.sid5-who h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #0a042e;
+  letter-spacing: -0.02em;
+}
+
+.sid5-who-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #1e5f82;
+}
+
+.sid5-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.sid5-flag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border: 0;
+  font-family: inherit;
+}
+
+.sid5-flag.ok {
+  background: #bbf7d0;
+  color: #047857;
+}
+
+.sid5-flag.bad {
+  background: #fecdd3;
+  color: #be123c;
+}
+
+.sid5-flag.live {
+  background: #bbf7d0;
+  color: #047857;
+}
+
+.sid5-flag.live::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #059669;
+  margin-right: 0.3rem;
+  animation: sid5-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes sid5-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.sid5-flag.kick {
+  background: #e11d48;
+  color: #fff;
+  cursor: pointer;
+}
+
+.sid5-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sid5-toggle input { display: none; }
+
+.sid5-toggle-ui {
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(0, 110, 172, 0.25);
+  position: relative;
+  transition: background 0.2s;
+}
+
+.sid5-toggle-ui::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s;
+}
+
+.sid5-toggle input:checked + .sid5-toggle-ui {
+  background: #006eac;
+  border-color: #006eac;
+}
+
+.sid5-toggle input:checked + .sid5-toggle-ui::after {
+  transform: translateX(20px);
+}
+
+.sid5-toggle em {
+  font-style: normal;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #1e5f82;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.sid5-quota-box {
+  margin: 0.95rem 1rem 0.95rem 0;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(0, 110, 172, 0.2);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sid5-quota-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.sid5-quota-row small {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #006eac;
+}
+
+.sid5-quota-row b {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #0a042e;
+}
+
+.sid5-quota-row b.u { color: #059669; }
+.sid5-quota-row b.l { color: #e11d48; }
+
+.sid5-quota-row i {
+  font-style: normal;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: #5b8eab;
+  margin-left: 0.12rem;
+}
+
+.sid5-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(0, 110, 172, 0.12);
+  overflow: hidden;
+}
+
+.sid5-bar > div {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #006eac, #33a0d6);
+  transition: width 0.5s ease;
+}
+
+.sid5-quota-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sid5-quota-tools button {
+  border: 0;
+  background: transparent;
+  color: #006eac;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0;
+}
+
+.sid5-quota-tools .buy {
+  padding: 0.28rem 0.65rem;
+  border-radius: 8px;
+  background: #e11d48;
+  color: #fff;
+}
+
+/* Colored action chips */
+.sid5-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.85rem 1.15rem;
+  background: #f3f9fd;
+  border-bottom: 1px solid rgba(0, 110, 172, 0.12);
+}
+
+.sid5-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.sid5-chip:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 110, 172, 0.15);
+}
+
+.sid5-chip:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.sid5-blue { background: #dbeafe; color: #006eac; border-color: rgba(0, 110, 172, 0.25); }
+.sid5-orange { background: #ffedd5; color: #ea580c; border-color: rgba(234, 88, 12, 0.25); }
+.sid5-cyan { background: #cffafe; color: #0891b2; border-color: rgba(8, 145, 178, 0.25); }
+.sid5-green { background: #d1fae5; color: #059669; border-color: rgba(5, 150, 105, 0.25); }
+.sid5-teal { background: #ccfbf1; color: #0d9488; border-color: rgba(13, 148, 136, 0.25); }
+.sid5-red { background: #fecdd3; color: #e11d48; border-color: rgba(225, 29, 72, 0.25); }
+.sid5-slate { background: #e2e8f0; color: #334155; border-color: rgba(51, 65, 85, 0.2); }
+
+/* Underline tabs */
+.sid5-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.1rem;
+  padding: 0 0.85rem;
+  overflow-x: auto;
+  background: #fff;
+  border-bottom: 1px solid rgba(0, 110, 172, 0.12);
+}
+
+.sid5-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.85rem 0.95rem;
+  border: 0;
+  border-bottom: 2.5px solid transparent;
+  background: transparent;
+  color: #3d6f8c;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-bottom: -1px;
+  transition: color 0.12s, border-color 0.12s;
+}
+
+.sid5-tabs button i { font-size: 1rem; color: #006eac; }
+
+.sid5-tabs button:hover { color: #006eac; }
+
+.sid5-tabs button.active {
+  color: #0a042e;
+  border-bottom-color: #006eac;
+  font-weight: 800;
+}
+
+.sid5-tabs button.active i { color: #006eac; }
+
+.sid5-tabs em {
+  font-style: normal;
+  font-size: 0.62rem;
+  font-weight: 700;
+  background: #006eac;
+  color: #fff;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+}
+
+.sid5-content {
+  padding: 1.15rem 1.25rem;
+  min-height: 420px;
+}
+
+.sid5-content .sip-form-section h4,
+.sid5-content .sip-field-label {
+  color: #006eac;
+}
+
+.sid5-content .sip-submit-btn {
+  background: linear-gradient(135deg, #006eac 0%, #0088c9 100%);
+  box-shadow: 0 6px 16px rgba(0, 110, 172, 0.28);
+}
+
+@media (max-width: 991px) {
+  .sid5-ribbon {
+    grid-template-columns: 1fr;
+  }
+
+  .sid5-quota-box {
+    margin: 0 1rem 1rem;
+  }
+
+  .sid5-toggle {
+    flex-direction: row;
+  }
+}

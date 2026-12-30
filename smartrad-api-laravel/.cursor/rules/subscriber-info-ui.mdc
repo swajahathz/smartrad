@@ -1,0 +1,45 @@
+---
+description: Subscriber Info page UI variants — smart / pro / design2–6
+globs:
+  - themes/fiberish/src/pages/SubscriberInfo.jsx
+  - themes/fiberish/src/components/subscriber/SubscriberInfo*.jsx
+  - themes/fiberish/src/utils/subscriberInfoUiVariant.js
+---
+
+# Subscriber Info UI Variants
+
+| Variant | Component | Notes |
+|---------|-----------|-------|
+| `design6` | `SubscriberInfoDesign6.jsx` | **Current default** — 2-column + unique action names |
+| `design5` | `SubscriberInfoDesign5.jsx` | Soft ribbon + chips |
+| `design4` | `SubscriberInfoDesign4.jsx` | Single cohesive sheet |
+| `design3` | `SubscriberInfoDesign3.jsx` | Felt scattered |
+| `design2` | `SubscriberInfoDesign2.jsx` | Split sidebar |
+| `pro` | `SubscriberInfoPro.jsx` | Gradient hero + rings |
+| `smart` | `SubscriberInfoSmart.jsx` | Original — never delete |
+
+## Design6 action name map (labels ≠ old names, same functions)
+
+| New label | Old function |
+|-----------|--------------|
+| New Passkey | Change Password |
+| Swap Package | Change Service |
+| Boost Plan | Upgrade |
+| Stretch Validity | Change Expire |
+| Reassign Holder | Change Owner |
+| Push to NAS | Sync |
+| Drop Link | Close Session |
+| Wipe Cap | Reset Quota |
+| Force Out | Kick |
+| Top-up Cap | Buy Quota |
+| Line Live / Halted | Enable toggle |
+| Pool / Burned / Spare | Allowed / Used / Remaining |
+
+## Switch
+
+- `localStorage` key: `fiberish-subscriber-info-ui`
+- Helper: `subscriberInfoUiVariant.js`
+
+## "smart per wapas lao"
+
+Set variant to `smart`, keep `SubscriberInfoSmart.jsx`, rebuild + copy `dist/*` → `public/themes/fiberish/`.

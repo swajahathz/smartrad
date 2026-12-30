@@ -1,0 +1,75 @@
+### Example GET request
+GET https://jsonplaceholder.typicode.com/posts/1
+
+### Example POST request
+POST http://103.162.149.9/syncbulksubscriber
+Accept: application/json
+Content-Type: application/json
+
+{
+  "subscribers": [
+    {
+      "username": "user11000",
+      "password": "pass1",
+      "expiration": "2025-12-31",
+      "srvid": 1,
+      "ownerId": 10,
+      "adminId": 1,
+      "franchiseId": null,
+      "dealerId": null,
+      "subdealerId": null,
+      "vlan": null
+    },
+    {
+      "username": "user11002",
+      "password": "pass1",
+      "expiration": "2025-12-31",
+      "srvid": 1,
+      "ownerId": 10,
+      "adminId": 1,
+      "franchiseId": null,
+      "dealerId": null,
+      "subdealerId": null,
+      "vlan": null
+    },
+    {
+      "username": "user11003",
+      "password": "pass1",
+      "expiration": "2025-12-31",
+      "srvid": 1,
+      "ownerId": 10,
+      "adminId": 1,
+      "franchiseId": null,
+      "dealerId": null,
+      "subdealerId": null,
+      "vlan": null
+    }
+    ]
+}
+
+### Example POST request
+POST http://103.162.149.9/datausagereport
+Accept: application/json
+Content-Type: application/json
+
+{
+  "subscribers": [
+    {
+      "username": "king53"
+    },
+    {
+      "username": "user11002"
+    },
+    {
+      "username": "user11003"
+    }
+    ]
+}
+
+
+
+### Example POST request
+GET http://103.162.149.9/subscriber_offline_ajax/113/2
+Accept: application/json
+Content-Type: application/json
+

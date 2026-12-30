@@ -1,0 +1,570 @@
+<?php
+
+include'../config.php';
+
+header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
+
+// function getallheaders() {
+//     $headers = [];
+//     foreach ($_SERVER as $key => $value) {
+//         if (substr($key, 0, 5) === 'HTTP_') {
+//             $headers[str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', substr($key, 5)))))] = $value;
+//         }<?php
+
+include'../config.php';
+
+header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
+
+// function getallheaders() {
+//     $headers = [];
+//     foreach ($_SERVER as $key => $value) {
+//         if (substr($key, 0, 5) === 'HTTP_') {
+//             $headers[str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', substr($key, 5)))))] = $value;
+//         }
+//     }
+//     return $headers;
+// }
+
+// // Get all headers
+// $headers = getallheaders();
+
+// DEFAULT USERNAME PASSWORD
+$user_id = "sblinknetwork";
+$password = "sblink@123";
+
+$return_arr = array();
+
+$data = json_decode(file_get_contents("php://input"), true);
+
+// Array ko JSON string banalo
+$response_data = mysqli_real_escape_string($conn3, json_encode($data));
+
+
+mysqli_query($conn3,"INSERT INTO payment (`response`) VALUES ('$response_data')");
+
+$username = $headers['Username'];
+$pass = $headers['Password'];
+
+
+
+$inv_numbers = $data['consumer_number'];
+$authid = $data['tran_auth_id'];
+$amount = number_format($data['transaction_amount']);
+$trandate = $data['tran_date'];
+$trantime = $data['tran_time'];
+$bankmnemonic = $data['bank_mnemonic'];
+$get_amount = $data['transaction_amount'];
+$trimmedVariable = substr($get_amount, 0, -2);
+
+
+$inv_number = substr($inv_numbers, 6);
+
+
+    
+    //IF HOME USER EXITS
+    $home_user_inv = mysqli_query($conn,"SELECT * FROM home_user_code WHERE inv_id = $inv_number");
+    $count = mysqli_num_rows($home_user_inv);
+    
+    if($count > 0){
+        
+        while($r = mysqli_fetch_array($home_user_inv)){
+            $last_id = $r['last_inv_id'];
+            $name = $r['name'];
+            $am = $r['amount'];
+            
+       }
+       
+       if($trimmedVariable == $am){
+            
+            
+                
+         
+                        
+                        
+                                // NEW PANEL Payment
+                        $recevierr   = $name;
+                        
+                        // yahan pe unique transaction id generate kar ke uska hash bana dete hain
+                        $rawTranID  = time();
+                        $tranID     = substr(preg_replace('/\D/', '', md5($rawTranID)), 0, 10)."-Jazz";
+                        
+                        if (isset($recevierr,$tranID)) {
+                            $url = "https://smartradapi.alburakinternet.net.pk/api/cardrechargeonlinepayment/"
+                                 . urlencode($recevierr) . "/"
+                                 . urlencode($tranID);
+                        
+                            try {
+                                $response = @file_get_contents($url);
+                        
+                                
+                                if ($response === false) {
+                                        $return_arr = array(
+                                            "response_Code" => "06",
+                                            "Identification Parameter" => "Bad Transection.",
+                                            "reserved" => ""
+                                        );
+                                    } else {
+                                        // Convert JSON string to PHP array
+                                        $data = json_decode($response, true);
+                            
+                                        if (json_last_error() === JSON_ERROR_NONE && isset($data['status'])) {
+                                            $status = $data['status'];
+                                        } else {
+                                            $status = "Status not found or invalid JSON";
+                                        }
+                                        
+                                        
+                                        if($status == 1){
+                                            
+                                           
+                                               mysqli_query($conn,"UPDATE home_user_code SET bill_status=1,amount=0, invoice_paid_date='$trandate', amount_paid='$trimmedVariable', paid_bank='$bankmnemonic', auth_id='$authid', invoice_paid_time='$trantime' WHERE inv_id = {$inv_number}");
+       
+                                                        if($last_id == null){
+                                                            mysqli_query($conn,"INSERT INTO nonpaid_invoices_home_user (name,bill_status,due_date,amount,invoice_create_date,create_by,days,invoice_paid_date,paid_bank,amount_paid,gateway) VALUES ('$name',1,NOW(),'$trimmedVariable',NOW(),'Software','10 to 10',NOW(),$bankmnemonic,$trimmedVariable,'Jazz')");
+                                                               
+                                                        
+                                                        }else{
+                                                             // PAID INVOCE
+                                                        mysqli_query($conn,"UPDATE nonpaid_invoices_home_user SET  bill_status=1, invoice_paid_date='$trandate', amount_paid='$trimmedVariable', paid_bank='$bankmnemonic', auth_id='$authid', gateway='Jazz' WHERE inv_id = {$last_id}");
+                                                   
+                                                        }
+                                                       
+                                                        $newdate = date('Y-m-10 12:00:00', strtotime("+1 month"));
+                                            
+                                                
+                                            
+                                                        $token = rand();
+                                                        // INSERT IN ACCOUNT SOFTWARE
+                                                        mysqli_query($conn,"INSERT INTO recovery_user_nonpaid (user_id,date,amount,load_by,pay,tokken,1link_id) VALUES ('$name',NOW(),'$am','online',1,'$token','101030$inv_number')");
+                                                        
+                                                        
+                                                        // FIND WALLET AMMOUNT
+                                                                        $find_wallet_am = mysqli_query($conn,"SELECT amount as am FROM wallet WHERE w_id = '14'");
+                                                                        $result_wallet_am = mysqli_fetch_assoc($find_wallet_am);
+                                                                        $wallet_am = $result_wallet_am['am'];
+                                                                        
+                                                                        
+                                                                        $new_wal_b = $wallet_am + $am;
+                                                                        
+                                                                  
+                                                                  
+                                                                  $create_invoice_query1 .= "INSERT INTO wallet_statement (pay_type, date,pay_date, debit, credit, balance, wallet_id, comments, uc_id, load_by) VALUES ('User Payment',NOW(),NOW(),'$am','0','$new_wal_b','14','#JazzCashUserPayment ($name) #101030$inv_number','admin','admin');";
+                                                                  
+                                                                  mysqli_query($conn,$create_invoice_query1);
+                                                                                            //$create_invoice_query .= "INSERT INTO main_statement (pay_type, date, debit, credit, balance, wallet_id, comments, uc_id, load_by) VALUES ('Franchise Payment',NOW(),'$am','0','$dealer_balance','35','#Franchisepayment ($dealer_user_id)','admin','admin');";
+                                                                        $create_invoice_query2 = "UPDATE wallet SET amount = '$new_wal_b' WHERE w_id = 14";      
+                                                                        mysqli_query($conn,$create_invoice_query2);
+                                                                        
+                                                                        
+                                                                        
+                                                                        
+                                                    
+                                                        $return_arr = array(
+                                                                
+                                                                        "response_Code" => "00",
+                                                                        "Identification_parameter" => "Invoice Successfully paid in database.",
+                                                                        "reserved" => ""
+                                                                
+                                                                    );
+                                            
+                                        }else{
+                                            
+                                             $return_arr = array(
+                                                "response_Code" => "06",
+                                                "Identification Parameter" => "Bad Transection.",
+                                                "reserved" => "",
+                                                "resone" => $response
+                                            );
+                                            
+                                        }
+                            
+                                     
+                                    }
+                        
+                        
+                            
+                        
+                            } catch (Exception $e) {
+                                // agar koi aur error aajaye
+                               
+                            }
+                        }
+       }else{
+           
+           $return_arr = array(
+                
+                            "response_Code" => "02",
+                            "Identification Parameter" => "Bad Transection.",
+                            "Reserved" => ""
+                    
+                        );
+           
+       }
+        
+        
+    }else{
+        
+        
+        
+    $sql = "SELECT * FROM nonpaid_invoices_jazzcash WHERE inv_id = {$inv_number}";
+
+    $result = mysqli_query($conn, $sql);
+   
+
+if (mysqli_num_rows($result) > 0) {
+
+    $output = mysqli_fetch_assoc($result);
+
+    $bill_status = $output['bill_status'];
+//  $am = $output['amount'];
+    $i = $output['inv_id'];
+    $am2 = $output['amount'];
+    $dealer_user_id = $output['dealer_user_id'];
+    $type = $output['type'];
+    $cir_id = $output['cir_id'];
+    $block = $output['block'];
+    $td = $output['invoice_paid_date'];
+    $tt = $output['invoice_paid_time'];
+    $aId = $output['auth_id'];
+
+    $formatted_datee = str_replace("-", "", $td);
+    
+//  if ($am2 < 10001) {
+//     $am = $output['amount'] - 10;
+// } elseif ($am2 >= 10001 && $am2 < 100001) {
+//     $am = $output['amount'] - 25;
+// } elseif ($am2 >= 100001 && $am2 < 250001) {
+//     $am = $output['amount'] - 50;
+// } elseif ($am2 >= 250001 && $am2 <= 1000000) {
+//     $am = $output['amount'] - 100;
+// }
+
+$am = $am2;
+
+
+    if($block == 1){
+
+        $return_arr = array(
+    
+            "response_Code" => "02",
+            "Identification Parameter" => "Invoice Blocked.",
+            "Reserved" => ""
+    
+        );
+
+    }else{
+        
+    
+
+        if ($inv_number == $i && $trandate == $formatted_datee && $trantime == $tt && $authid == $aId) {
+            $return_arr = array(
+    
+                "Response_Code" => "03",
+                "Identification Parameter" => "Duplicate Transaction.",
+                "Reserved" => ""
+        
+            );
+        } else {
+
+
+            if ($bill_status == 0) {
+
+                    if($trimmedVariable == $am2){
+                        
+                        
+
+                     
+            
+            
+            
+                        
+                
+                
+                
+                            if($type == "cir"){
+                                
+                                $qe =  "UPDATE nonpaid_invoices_jazzcash SET bill_status=1, invoice_paid_date='$trandate', amount_paid='$trimmedVariable', paid_bank='$bankmnemonic', auth_id='$authid', invoice_paid_time='$trantime'  WHERE inv_id = $inv_number";
+                                            
+                                            
+                                            mysqli_query($conn, $qe);
+                
+                                        // FIND CIR USER NAME
+                                        $f_username = mysqli_query($conn,"SELECT * FROM cir_users WHERE id = $cir_id");
+                                        $f_username_v = mysqli_fetch_assoc($f_username);
+                                        $f_username_r = $f_username_v['username'];
+                                    
+                                    
+                                        // FIND DEALER AMOUNT FROM RM_MANAGERS
+                                    $find_dealer_am = mysqli_query($conn2,"SELECT dealer_ac_balance as am FROM rm_managers WHERE managername = 'admin'");
+                                    $result_dealer_am = mysqli_fetch_assoc($find_dealer_am);
+                                    $dealer_am = $result_dealer_am['am'];
+                                    
+                                            $find_dealer_ledger_am = mysqli_query($conn,"SELECT * FROM cir_users WHERE id = $cir_id");
+                                            $result_dealer_ledger_am = mysqli_fetch_assoc($find_dealer_ledger_am);
+                                            $balance_am = $result_dealer_ledger_am['balance'];
+                                        
+                                        
+                                            $balance = $balance_am + $am;
+                                    
+                                            $dealer_balance = $dealer_am + $am;
+                                    
+                                    
+                                            // FIND WALLET AMMOUNT
+                                    $find_wallet_am = mysqli_query($conn,"SELECT amount as am FROM wallet WHERE w_id = 35");
+                                    $result_wallet_am = mysqli_fetch_assoc($find_wallet_am);
+                                    $wallet_am = $result_wallet_am['am'];
+                                    
+                                    $new_wallet_balance = $wallet_am + $am;
+                                    
+                                    
+                                    
+                                            $create_invoice_query = mysqli_query($conn,"INSERT INTO cir_users_statement (dealer_name,date,pay_date,debit,credit,balance,comments,topup,wallet_id,uc_id,load_by) VALUES ('$cir_id',NOW(),NOW(),'$am','0','$balance','$remarks (Payment Invoice)','$topup',5,'admin','admin')");
+                                            $create_invoice_query2 = mysqli_query($conn,"INSERT INTO wallet_statement (pay_type, date,pay_date, debit, credit, balance, wallet_id, comments, uc_id, load_by) VALUES ('CIR Payment',NOW(),NOW(),'$am','0','$new_wallet_balance',5,'#Cirpayment ($f_username_r) #101030$inv_number','admin','admin')");
+                                            $create_invoice_query3 = mysqli_query($conn,"INSERT INTO main_statement (pay_type, date,pay_date, debit, credit, balance, wallet_id, comments, uc_id, load_by) VALUES ('CIR Payment',NOW(),NOW(),'$am','0','$dealer_balance',5,'#Cirpayment ($f_username_r)','admin','admin')");
+                                            $create_invoice_query4 = mysqli_query($conn,"UPDATE wallet SET amount = '$new_wallet_balance' WHERE w_id = 35");
+                                            $create_invoice_query6 = "UPDATE cir_users SET balance = '$balance' WHERE id = $cir_id";
+                                            
+                                            if(mysqli_multi_query($conn, $create_invoice_query6) ) {
+                                    
+                                                mysqli_query($conn2,"UPDATE rm_managers SET dealer_ac_balance = '$dealer_balance' WHERE managername = 'admin'");
+                                    
+                                            }
+                                            
+                                            
+                                            $return_arr = array(
+                    
+                                                "response_Code" => "00",
+                                                "Identification_parameter" => "Invoice Successfully paid in database.",
+                                                "reserved" => ""
+                                        
+                                            );
+                
+                
+                
+                            }else{
+                
+                
+      
+                
+                      
+                
+                       
+                
+                            
+                            
+                            
+                           
+                            
+                              // NEW PANEL Payment
+                        $recevier   = $dealer_user_id;
+                        $amount     = $am;
+                        
+                        // yahan pe unique transaction id generate kar ke uska hash bana dete hain
+                        $rawTranID  = time();
+                        $tranID     = substr(preg_replace('/\D/', '', md5($rawTranID)), 0, 10);
+                        
+                        $payment    = "JazzCash";
+                        $remarks    = "JazzCash";
+                        
+                        if (isset($recevier, $amount, $tranID, $payment, $remarks)) {
+                            $url = "https://smartradapi.alburakinternet.net.pk/api/topuponline/217/"
+                                 . urlencode($recevier) . "/"
+                                 . urlencode($amount) . "/"
+                                 . urlencode($tranID) . "/"
+                                 . urlencode($payment) . "/"
+                                 . urlencode($remarks);
+                        
+                            try {
+                                $response = @file_get_contents($url);
+                        
+                                if ($response === false) {
+                                        $return_arr = array(
+                                            "response_Code" => "02",
+                                            "Identification Parameter" => "Bad Transection.",
+                                            "reserved" => ""
+                                        );
+                                    } else {
+                                        // Convert JSON string to PHP array
+                                        $data = json_decode($response, true);
+                            
+                                        if (json_last_error() === JSON_ERROR_NONE && isset($data['status'])) {
+                                            $status = $data['status'];
+                                        } else {
+                                            $status = "Status not found or invalid JSON";
+                                        }
+                                        
+                                        
+                                        if($status == 1){
+                                            
+                                           
+                                            
+                                            
+                                            $qe =  "UPDATE nonpaid_invoices_jazzcash SET bill_status=1, invoice_paid_date=NOW(), amount_paid='$trimmedVariable', paid_bank='$bankmnemonic', auth_id='$authid', invoice_paid_time='$trantime'  WHERE inv_id = $inv_number";
+                                            
+                                            
+                                            if (mysqli_query($conn, $qe)) {
+                                                
+                                                
+                                            
+                                                
+                                            $credit_balance = 0 - $am;
+                                            $balance = $credit_balance+ $am;
+                                            $dealer_balance = 208648542 + $am;
+                                        
+                                
+                                            $date = date('Y-m-d');
+                                
+                                            $create_invoice_query = "INSERT INTO dealer_statement (dealer_name,date,debit,credit,balance,comments,topup,uc_id,load_by) VALUES ('$dealer_user_id',NOW(),'0','$am','$credit_balance','Online Payment Request','1','admin','admin'); ";
+                                            
+                                            
+                                            $create_invoice_query .= "INSERT INTO dealer_statement (dealer_name,date,debit,credit,balance,wallet_id,comments,topup,uc_id,load_by) VALUES ('$dealer_user_id',NOW(),'$am','0','$balance','14','JazzCash Online Payment Approved #$topup_status','1','admin','admin'); ";
+                                            
+                                            
+                                            $create_invoice_query .= "INSERT INTO wallet_statement (pay_type, date,pay_date, debit, credit, balance, wallet_id, comments, uc_id, load_by) VALUES ('Franchise Payment',NOW(),NOW(),'$am','0','$dealer_balance','14','#Franchisepayment ($dealer_user_id) #101030$inv_number','admin','admin');";
+                                            
+                                            
+                                            $create_invoice_query .= "INSERT INTO main_statement (pay_type, date, debit, credit, balance, wallet_id, comments, uc_id, load_by) VALUES ('Franchise Payment',NOW(),'$am','0','$dealer_balance','14','#Franchisepayment ($dealer_user_id)','admin','admin');";
+                                            
+                                            
+                                            $create_invoice_query .= "UPDATE wallet SET amount = amount + $am WHERE w_id = 14";
+                                                
+                                            mysqli_multi_query($conn, $create_invoice_query);
+                                            
+                                            
+                                            
+                                                            $return_arr = array(
+                                                                "response_Code" => "00",
+                                                                "Identification_parameter" => "Invoice successfully paid in database.",
+                                                                "reserved" => ""
+                                                            );
+                                                        } else {
+                                                             $return_arr = array(
+                                                                    "response_Code" => "02",
+                                                                    "Identification Parameter" => "Bad Transection.",
+                                                                    "reserved" => ""
+                                                                );
+                                                        }
+                                            
+                                             
+                                            
+                                        }else{
+                                            
+                                             $return_arr = array(
+                                                "response_Code" => "02",
+                                                "Identification Parameter" => "Bad Transection.",
+                                                "reserved" => "",
+                                                "resone" => $response
+                                            );
+                                            
+                                        }
+                            
+                                     
+                                    }
+                        
+                            
+                        
+                            } catch (Exception $e) {
+                                // agar koi aur error aajaye
+                               
+                            }
+                        }
+                
+                
+                            }
+                
+                        
+                      
+                        
+                        
+                        
+                        
+                        
+                      
+
+                
+            
+                    }else{
+            
+                        $return_arr = array(
+                
+                            "response_Code" => "02",
+                            "Identification Parameter" => "Bad Transection.",
+                            "Reserved" => "",
+                            "Invoice" => $trimmedVariable
+                    
+                        );
+            
+                    }
+
+
+        }else{
+
+            $return_arr = array(
+        
+                "Response_Code" => "06",
+                "Identification Parameter" => "Invoice already paid.",
+                "Reserved" => ""
+        
+            );
+        }
+        }
+
+        
+        
+
+
+
+
+    
+    }
+
+
+
+
+
+  
+
+    
+}else{
+
+    $return_arr = array(
+
+        "response_Code" => "01",
+        "Identification Parameter" => "Invoice Not Found",
+        "Reserved" => ""
+
+    );
+
+}
+        
+    }
+    
+    
+    
+    
+    
+    
+
+
+
+
+
+
+
+echo json_encode($return_arr);
+
+
+
+
+
+
+
+
+
+
+
+
+
+?>

@@ -1,0 +1,14 @@
+import axios from 'axios';
+import { API_BASE_URL } from '../config/api';
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  },
+});
+
+export const login = (name, password) => api.post('/login', { name, password });
+
+export default api;

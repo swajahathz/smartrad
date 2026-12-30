@@ -1,0 +1,17 @@
+{
+	"folders": [
+		{
+			"path": "../../../.."
+		},
+		{
+			"path": "../../../../../interface"
+		},
+		{
+			"path": "../../../../../../radius_laravel"
+		},
+		{
+			"path": "../../../../../../smarterp"
+		}
+	],
+	"settings": {}
+}

@@ -1,0 +1,20 @@
+---
+description: Restrict all work to api, interface, radius_laravel, and smarterp
+alwaysApply: true
+---
+
+# Workspace Scope (Hard Limit)
+
+All coding, edits, searches, debugging, and file changes MUST stay inside these paths only:
+
+- `/www/wwwroot/working_area/api`
+- `/www/wwwroot/working_area/interface`
+- `/www/wwwroot/radius_laravel`
+- `/www/wwwroot/smarterp`
+
+## Rules
+
+- Do not read, edit, create, or delete files outside these directories.
+- Do not use `/www/wwwroot/interface`, other `wwwroot` apps, or unrelated projects as fallbacks.
+- If a needed file seems to exist only outside this scope, stop and tell the user — do not go elsewhere.
+- Prefer matching the live stack: `radius.smartispsolutions.net` → `working_area/interface`, API → `working_area/api`, `smarterp.smartispsolutions.net` → `/www/wwwroot/smarterp`.
