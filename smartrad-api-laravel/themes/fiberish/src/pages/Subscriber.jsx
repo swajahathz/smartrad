@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import ColumnPicker, { useColumnVisibility } from '../components/ui/ColumnPicker';
 import Modal from '../components/ui/Modal';
 import { formatCreatedAt } from '../utils/subscriberHelpers';
 import {
@@ -16,6 +17,8 @@ import {
 
 const PAGE_LENGTHS = [10, 25, 50, 500, 1000];
 const COLUMN_STORAGE_KEY = 'fiberish-users-columns';
+/** API value for "every manager under the logged-in one". */
+const ALL_MANAGERS = '2';
 
 const USER_COLUMNS = [
   { id: 'user', label: 'User', locked: true },
@@ -38,28 +41,6 @@ const USER_COLUMNS = [
 const MUTED_COLUMNS = new Set([
   'phone', 'cnic', 'address', 'city', 'email', 'area', 'remarks', 'pon', 'salesperson', 'created',
 ]);
-
-function defaultColumnVisibility() {
-  return Object.fromEntries(
-    USER_COLUMNS.map((col) => [col.id, col.locked ? true : !col.hidden]),
-  );
-}
-
-function loadColumnVisibility() {
-  const defaults = defaultColumnVisibility();
-  try {
-    const saved = JSON.parse(localStorage.getItem(COLUMN_STORAGE_KEY) || 'null');
-    if (!saved || typeof saved !== 'object') return defaults;
-    const next = { ...defaults };
-    USER_COLUMNS.forEach((col) => {
-      if (col.locked) next[col.id] = true;
-      else if (typeof saved[col.id] === 'boolean') next[col.id] = saved[col.id];
-    });
-    return next;
-  } catch {
-    return defaults;
-  }
-}
 
 const LIST_MODES = {
   all: {
@@ -217,74 +198,6 @@ function SearchableSelect({
   );
 }
 
-function ColumnPicker({ visibility, onChange }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef(null);
-  const shown = USER_COLUMNS.filter((col) => visibility[col.id]).length;
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onDoc = (e) => {
-      if (!rootRef.current?.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [open]);
-
-  return (
-    <div className={`sz-colvis ${open ? 'is-open' : ''}`} ref={rootRef}>
-      <button
-        type="button"
-        className="sz-colvis-btn"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-haspopup="menu"
-      >
-        <i className="bx bx-columns" />
-        Columns
-        <em>{shown}</em>
-      </button>
-      {open && (
-        <div className="sz-colvis-panel" role="menu">
-          <div className="sz-colvis-head">
-            <strong>Show columns</strong>
-            <div>
-              <button
-                type="button"
-                onClick={() => onChange(Object.fromEntries(USER_COLUMNS.map((col) => [col.id, true])))}
-              >
-                All
-              </button>
-              <button type="button" onClick={() => onChange(defaultColumnVisibility())}>
-                Reset
-              </button>
-            </div>
-          </div>
-          <ul>
-            {USER_COLUMNS.map((col) => (
-              <li key={col.id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(visibility[col.id])}
-                    disabled={col.locked}
-                    onChange={() => {
-                      if (col.locked) return;
-                      onChange({ ...visibility, [col.id]: !visibility[col.id] });
-                    }}
-                  />
-                  <span>{col.label}</span>
-                  {col.hidden && <small>extra</small>}
-                </label>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function userColumnContent(id, row, isOnline) {
   const fullName = `${row.firstname || ''} ${row.lastname || ''}`.trim() || '—';
   switch (id) {
@@ -382,7 +295,7 @@ export default function Subscriber({ listMode = 'all', bulkMode = false }) {
   const [managerCounts, setManagerCounts] = useState({});
   const [services, setServices] = useState([]);
   const [filters, setFilters] = useState({
-    manager: '',
+    manager: ALL_MANAGERS,
     status: mode.status,
     subscriber: mode.subscriber,
     service: '0',
@@ -404,7 +317,7 @@ export default function Subscriber({ listMode = 'all', bulkMode = false }) {
   const [chargeConfirmOpen, setChargeConfirmOpen] = useState(false);
   const [charging, setCharging] = useState(false);
   const [chargeResult, setChargeResult] = useState(null);
-  const [columnVisibility, setColumnVisibility] = useState(loadColumnVisibility);
+  const [columnVisibility, setColumnVisibility] = useColumnVisibility(USER_COLUMNS, COLUMN_STORAGE_KEY);
   const onlineReqId = useRef(0);
   const selectAllRef = useRef(null);
   const visibleColumns = useMemo(
@@ -415,10 +328,6 @@ export default function Subscriber({ listMode = 'all', bulkMode = false }) {
   const chargeMode = !bulkMode && listMode === 'expire';
   const selectable = bulkMode || chargeMode;
   const tableColSpan = (selectable ? 1 : 0) + 1 + visibleColumns.length;
-
-  useEffect(() => {
-    localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columnVisibility));
-  }, [columnVisibility]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search), 400);
@@ -454,9 +363,8 @@ export default function Subscriber({ listMode = 'all', bulkMode = false }) {
       });
       setManagerCounts(fromHierarchy);
 
-      const defaultManager = mgrList[0]?.user_id ?? userId;
       const initial = {
-        manager: String(defaultManager),
+        manager: ALL_MANAGERS,
         status: mode.status,
         subscriber: mode.subscriber,
         service: '0',
@@ -465,7 +373,7 @@ export default function Subscriber({ listMode = 'all', bulkMode = false }) {
       setApplied(initial);
     }).catch(() => {
       const initial = {
-        manager: String(userId),
+        manager: ALL_MANAGERS,
         status: mode.status,
         subscriber: mode.subscriber,
         service: '0',
@@ -500,8 +408,7 @@ export default function Subscriber({ listMode = 'all', bulkMode = false }) {
         meta: `${count} Users`,
       };
     });
-    opts.push({ value: '2', label: 'All', meta: null });
-    return opts;
+    return [{ value: ALL_MANAGERS, label: 'All', meta: null }, ...opts];
   }, [managers, managerCounts]);
 
   const serviceOptions = useMemo(() => {
@@ -826,7 +733,7 @@ export default function Subscriber({ listMode = 'all', bulkMode = false }) {
             )}
           </div>
           <div className="sz-users-tools">
-            <ColumnPicker visibility={columnVisibility} onChange={setColumnVisibility} />
+            <ColumnPicker columns={USER_COLUMNS} visibility={columnVisibility} onChange={setColumnVisibility} />
             <div className="sz-users-search">
               <i className="bx bx-search" />
               <input

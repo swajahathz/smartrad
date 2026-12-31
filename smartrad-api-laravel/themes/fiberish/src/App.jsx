@@ -16,6 +16,7 @@ import RechargeInvoices from './pages/RechargeInvoices';
 import ManagerList, { defaultManagerSlug } from './pages/ManagerList';
 import ManagerAdd from './pages/ManagerAdd';
 import ManagerProfile from './pages/ManagerProfile';
+import MyProfile from './pages/MyProfile';
 import BadLogs from './pages/BadLogs';
 import { basePath } from './config/paths';
 import { useAuth } from './context/AuthContext';
@@ -66,6 +67,7 @@ export default function App() {
             <Route path="/subscriber/upcoming" element={<UpcomingExpire />} />
             <Route path="/subscriber/online" element={<OnlineUsers key="online" listMode="online" />} />
             <Route path="/subscriber/offline" element={<OnlineUsers key="offline" listMode="offline" />} />
+            <Route path="/profile" element={<MyProfile />} />
             <Route path="/badlogs" element={<BadLogs />} />
             <Route path="/buglogs" element={<Navigate to="/badlogs" replace />} />
             <Route path="/subscriber/add" element={<SubscriberAdd />} />

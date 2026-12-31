@@ -1,10 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import ColumnPicker, { useColumnVisibility } from '../components/ui/ColumnPicker';
 import { useAuth } from '../context/AuthContext';
 import { getManagerHierarchy, getSubscriberOnlineAjax } from '../services/api';
 import { formatBytes, formatLiveDuration } from '../utils/subscriberHelpers';
 
 const PAGE_LENGTHS = [10, 25, 50, 100];
+/** Shared by the Online and Offline pages. */
+const COLUMN_STORAGE_KEY = 'fiberish-online-columns';
+
+const SESSION_COLUMNS = [
+  { id: 'user', label: 'User', locked: true },
+  { id: 'service', label: 'Service' },
+  { id: 'session', label: 'Login / Time' },
+  { id: 'usage', label: 'Usage' },
+  { id: 'ip', label: 'IP' },
+  { id: 'expiration', label: 'Expiration' },
+  { id: 'mac', label: 'MAC' },
+  { id: 'nas', label: 'NAS' },
+  { id: 'owner', label: 'Owner', hidden: true },
+  { id: 'address', label: 'Address', hidden: true },
+];
+
+const MUTED_COLUMNS = new Set(['mac', 'nas', 'owner', 'address']);
 
 const ROLE_NAMES = {
   2: 'Admin',
@@ -89,6 +107,54 @@ function UsageCell({ download, upload }) {
   );
 }
 
+function sessionColumnContent(id, row, { isOffline, dotClass, listLabel }) {
+  switch (id) {
+    case 'user':
+      return (
+        <div className="sz-user-cell-stack">
+          <div className="sz-user-top">
+            <Link
+              to={`/subscriber_info/${encodeURIComponent(row.username)}`}
+              className="sz-user-link"
+            >
+              {row.username || '—'}
+            </Link>
+            <span className={`sz-online-dot ${dotClass}`} title={listLabel} />
+          </div>
+          <strong className="sz-user-name">
+            {`${row.firstname || ''} ${row.lastname || ''}`.trim() || '—'}
+          </strong>
+        </div>
+      );
+    case 'service':
+      return row.srvid?.srvname
+        ? <span className="sz-pill sz-pill-service">{row.srvid.srvname}</span>
+        : <span className="sz-muted-dash">—</span>;
+    case 'session':
+      return <SessionCell startTime={row.acctstarttime} isOffline={isOffline} />;
+    case 'usage':
+      return <UsageCell download={row.acctoutputoctets} upload={row.acctinputoctets} />;
+    case 'ip':
+      return (
+        <span className="sz-pill sz-pill-service">
+          {row.framedipaddress || row.ipaddress || '—'}
+        </span>
+      );
+    case 'expiration':
+      return <ExpirationCell expiration={row.expiration} status={row.status} />;
+    case 'mac':
+      return row.callingstationid || '—';
+    case 'nas':
+      return row.nas_name || row.nasipaddress || '—';
+    case 'owner':
+      return row.owner?.managername || '—';
+    case 'address':
+      return row.address || '—';
+    default:
+      return '—';
+  }
+}
+
 export default function OnlineUsers({ listMode = 'online' }) {
   const isOfflinePage = listMode === 'offline';
   const listOptions = isOfflinePage ? OFFLINE_LIST_OPTIONS : ONLINE_LIST_OPTIONS;
@@ -112,6 +178,9 @@ export default function OnlineUsers({ listMode = 'online' }) {
   const [pageLength, setPageLength] = useState(25);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [columnVisibility, setColumnVisibility] = useColumnVisibility(SESSION_COLUMNS, COLUMN_STORAGE_KEY);
+  const visibleColumns = SESSION_COLUMNS.filter((col) => columnVisibility[col.id]);
+  const tableColSpan = 1 + visibleColumns.length;
   const [, setTick] = useState(0);
   const fetchSeq = useRef(0);
 
@@ -306,26 +375,33 @@ export default function OnlineUsers({ listMode = 'online' }) {
               <i className={`sz-online-dot ${legendClass}`} /> {listLabel}
             </span>
           </div>
-          <form
-            className="sz-users-search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setPage(0);
-              setApplied({
-                managerId,
-                listStatus: isOfflinePage ? 'offline' : listStatus,
-                search: search.trim(),
-              });
-            }}
-          >
-            <i className="bx bx-search" />
-            <input
-              type="search"
-              placeholder="Search username, IP, MAC…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+          <div className="sz-users-tools">
+            <ColumnPicker
+              columns={SESSION_COLUMNS}
+              visibility={columnVisibility}
+              onChange={setColumnVisibility}
             />
-          </form>
+            <form
+              className="sz-users-search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setPage(0);
+                setApplied({
+                  managerId,
+                  listStatus: isOfflinePage ? 'offline' : listStatus,
+                  search: search.trim(),
+                });
+              }}
+            >
+              <i className="bx bx-search" />
+              <input
+                type="search"
+                placeholder="Search username, IP, MAC…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </form>
+          </div>
         </div>
 
         <div className="sz-users-table-wrap">
@@ -333,77 +409,50 @@ export default function OnlineUsers({ listMode = 'online' }) {
             <thead>
               <tr>
                 <th className="sz-col-num">#</th>
-                <th>User</th>
-                <th>{isOffline ? 'Last Login / Down' : 'Login / Up Time'}</th>
-                <th>Usage</th>
-                <th>IP</th>
-                <th>Expiration</th>
-                <th>MAC</th>
-                <th>NAS</th>
+                {visibleColumns.map((col) => (
+                  <th key={col.id}>
+                    {col.id === 'session'
+                      ? (isOffline ? 'Last Login / Down' : 'Login / Up Time')
+                      : col.label}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="sz-users-empty">
+                  <td colSpan={tableColSpan} className="sz-users-empty">
                     <span className="sz-users-spinner" />
                     Loading users…
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="sz-users-empty">No users found</td>
+                  <td colSpan={tableColSpan} className="sz-users-empty">No users found</td>
                 </tr>
               ) : (
-                rows.map((row, idx) => {
-                  const fullName = `${row.firstname || ''} ${row.lastname || ''}`.trim() || '—';
-                  const onlineDot =
-                    listStatusForApi === 'offline'
-                      ? 'is-off'
-                      : listStatusForApi === 'online_expire'
-                        ? 'is-expire'
-                        : listStatusForApi === 'online_disable'
-                          ? 'is-disable'
-                          : 'is-on';
-                  return (
-                    <tr key={`${row.username}-${row.acctstarttime}-${idx}`} className="sz-row-enabled">
-                      <td className="sz-col-num">{from + idx}</td>
-                      <td>
-                        <div className="sz-user-cell-stack">
-                          <div className="sz-user-top">
-                            <Link
-                              to={`/subscriber_info/${encodeURIComponent(row.username)}`}
-                              className="sz-user-link"
-                            >
-                              {row.username || '—'}
-                            </Link>
-                            <span className={`sz-online-dot ${onlineDot}`} title={listLabel} />
-                          </div>
-                          <strong className="sz-user-name">{fullName}</strong>
-                        </div>
-                      </td>
-                      <td>
-                        <SessionCell startTime={row.acctstarttime} isOffline={isOffline} />
-                      </td>
-                      <td>
-                        <UsageCell
-                          download={row.acctoutputoctets}
-                          upload={row.acctinputoctets}
-                        />
-                      </td>
-                      <td>
-                        <span className="sz-pill sz-pill-service">
-                          {row.framedipaddress || row.ipaddress || '—'}
-                        </span>
-                      </td>
-                      <td>
-                        <ExpirationCell expiration={row.expiration} status={row.status} />
-                      </td>
-                      <td className="sz-cell-muted">{row.callingstationid || '—'}</td>
-                      <td className="sz-cell-muted">{row.nas_name || row.nasipaddress || '—'}</td>
-                    </tr>
-                  );
-                })
+                rows.map((row, idx) => (
+                  <tr key={`${row.username}-${row.acctstarttime}-${idx}`} className="sz-row-enabled">
+                    <td className="sz-col-num">{from + idx}</td>
+                    {visibleColumns.map((col) => {
+                      const content = sessionColumnContent(col.id, row, {
+                        isOffline,
+                        dotClass: legendClass,
+                        listLabel,
+                      });
+                      const clip = col.id === 'address';
+                      return (
+                        <td
+                          key={col.id}
+                          className={MUTED_COLUMNS.has(col.id) ? `sz-cell-muted${clip ? ' sz-cell-clip' : ''}` : undefined}
+                          title={clip && content !== '—' ? content : undefined}
+                        >
+                          {content}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))
               )}
             </tbody>
           </table>

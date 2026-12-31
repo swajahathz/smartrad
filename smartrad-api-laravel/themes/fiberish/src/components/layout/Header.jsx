@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { getWalletBalance } from '../../services/api';
 import { dashboardSearchAllType } from '../../services/searchApi';
@@ -8,6 +8,7 @@ import { roleLabel } from '../../utils/subscriberHelpers';
 
 const pageTitles = {
   '/dashboard': 'Overview',
+  '/profile': 'My Profile',
   '/subscriber/add': 'Add User',
   '/subscriber/active': 'Active Users',
   '/subscriber/expire': 'Expired Users',
@@ -284,6 +285,9 @@ export default function Header({ onSelectSubscriber }) {
               </span>
             </li>
             <li><hr className="dropdown-divider" /></li>
+            <li>
+              <Link className="dropdown-item" to="/profile">Profile</Link>
+            </li>
             <li>
               <a className="dropdown-item" href="#" onClick={handleLogout}>Log Out</a>
             </li>
